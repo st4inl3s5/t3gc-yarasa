@@ -12,6 +12,7 @@ manifesti lisanslar ve boyut nedeniyle repoda tutulmaz; lisanslar ana README'ded
 | `ozellik_cikar.py` | 1.5 s pencerelerden 64×128 log-mel `.npz` parçaları üretir |
 | `egit.py` | MelCNN (Faz3 CNN) eğitimi, artırma, grup bazlı doğrulama, ONNX (opset 17 / IR 8) |
 | `dizi_benzet.py`, `sentetik_uret.py` | Dört kanallı sentetik dizi kaydı (azimut yolu haritası için) |
+| `azimut_olc.py` | Sentetik dört kanallı karışımlarda azimut MAE/medyan/p95 ölçümü (kart gerekmez) |
 | `seti_olustur.py` | Test manifestinden 3 s'lik, 16 kHz mono test klipleri üretir |
 | `test_akis.py`, `test_canli.py`, `test_dizi.py` | Sözleşme, canlı yumuşatma ve dizi duman testleri |
 

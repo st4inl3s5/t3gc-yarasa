@@ -17,12 +17,27 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from dizi import azimut_srp, gecikme_gcc, gecikmeler, mikrofon_konumlari  # noqa: E402
 from dizi_benzet import kanallara_yay  # noqa: E402
+from okuyucu import mono, oku_wav  # noqa: E402
+from ozellik import indir  # noqa: E402
 
 SR = 16000
+_GERCEK: np.ndarray | None = None
 
 
 def _aci_hatasi(tahmin: float, gercek: float) -> float:
     return abs((tahmin - gercek + 180.0) % 360.0 - 180.0)
+
+
+def _gercek_kayit(sure_sn: float = 1.5) -> np.ndarray:
+    """test-seti'ndeki gerçek bir drone klibini 16 kHz mono döndürür."""
+    global _GERCEK
+    if _GERCEK is None:
+        x, sr = oku_wav(_KOK / "test-seti" / "drone-001.wav")
+        tam = indir(mono(x), sr, SR)
+        hedef = int(round(1.5 * SR))
+        _GERCEK = tam[:hedef] if tam.size >= hedef else np.pad(tam, (0, hedef - tam.size))
+    hedef = int(round(sure_sn * SR))
+    return _GERCEK[:hedef]
 
 
 def test_gecikme_isareti_ve_alt_ornek():
@@ -88,6 +103,55 @@ def test_iki_kanal_reddedilir():
     raise AssertionError("iki kanalda hata vermeliydi")
 
 
+def test_dort_kartal_yonu():
+    x = _gercek_kayit(1.5)
+    for gercek in (0.0, 90.0, 180.0, 270.0):
+        y = kanallara_yay(x, SR, gercek, gurultu_db=10.0,
+                          kazanc_sapmasi_db=2.0, rng=np.random.default_rng(int(gercek) + 1))
+        tahmin, guven = azimut_srp(y, SR)
+        assert _aci_hatasi(tahmin, gercek) < 2.0, (gercek, tahmin)
+        assert guven > 0.3, (gercek, guven)
+
+
+def test_izgara_disi_acilar():
+    x = _gercek_kayit(1.5)
+    for gercek in (17.0, 103.0, 244.0, 317.0):
+        y = kanallara_yay(x, SR, gercek, gurultu_db=10.0,
+                          kazanc_sapmasi_db=3.0, rng=np.random.default_rng(int(gercek)))
+        tahmin, _ = azimut_srp(y, SR)
+        assert _aci_hatasi(tahmin, gercek) < 3.0, (gercek, tahmin)
+
+
+def test_gurultu_ve_kazanc_sapmasi():
+    x = _gercek_kayit(1.5)
+    hatalar = []
+    for gercek in range(0, 360, 30):
+        y = kanallara_yay(x, SR, float(gercek), gurultu_db=0.0,
+                          kazanc_sapmasi_db=6.0, rng=np.random.default_rng(gercek + 7))
+        tahmin, _ = azimut_srp(y, SR)
+        hatalar.append(_aci_hatasi(tahmin, float(gercek)))
+    assert max(hatalar) < 5.0, hatalar
+
+
+def test_kisa_pencere():
+    x = _gercek_kayit(0.25)
+    for gercek in (37.0, 142.0, 263.0):
+        y = kanallara_yay(x, SR, gercek, gurultu_db=10.0,
+                          kazanc_sapmasi_db=2.0, rng=np.random.default_rng(int(gercek) + 3))
+        tahmin, _ = azimut_srp(y, SR)
+        assert _aci_hatasi(tahmin, gercek) < 4.0, (gercek, tahmin)
+
+
+def test_olu_kanal_toleransi():
+    x = _gercek_kayit(1.5)
+    y = kanallara_yay(x, SR, 123.0, gurultu_db=10.0, kazanc_sapmasi_db=2.0,
+                      rng=np.random.default_rng(5))
+    y[:, 1] = 0.0
+    tahmin, guven = azimut_srp(y, SR)
+    assert _aci_hatasi(tahmin, 123.0) < 3.0, tahmin
+    assert guven > 0.3, guven
+
+
 TESTLER = (
     test_gecikme_isareti_ve_alt_ornek,
     test_sifir_azimutta_on_mikrofonlar_erken,
@@ -95,6 +159,11 @@ TESTLER = (
     test_azimut_taramasi_5_derece,
     test_gurultulu_kayitta_cogunluk_dogru,
     test_iki_kanal_reddedilir,
+    test_dort_kartal_yonu,
+    test_izgara_disi_acilar,
+    test_gurultu_ve_kazanc_sapmasi,
+    test_kisa_pencere,
+    test_olu_kanal_toleransi,
 )
 
 if __name__ == "__main__":

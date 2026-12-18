@@ -6,6 +6,7 @@
 | `duzenek.svg` | Dört INMP441'lik 180 mm dizi tasarımı ve 40-pin bağlantı şeması (yol haritası) |
 | `mikrofon-bring-up.md` | I2S hattının açılması, ölçümler, karşılaşılan hataların kök nedenleri |
 | `tidl-derleme.md` | edgeai-tidl-tools 11_00_06_00 ile derleme, kartta yükleme ve doğrulama |
+| `dizi-sentetik-olcumleri.md` | Dört kanallı azimut kodunun sentetik ölçümleri ve sınırları (18 Aralık 2026) |
 
 Teslim edilen kurulum ve saha testleri tek INMP441 ile yapıldı; dört mikrofonlu dizi
 ve azimut kestirimi tasarım aşamasındadır. Görsellerde yüz, plaka gibi kişiyi
